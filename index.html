@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Gothic Rental: PS Lolita Tycoon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #1a1a2e;
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            color: #f5f0e8;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .ui-overlay.interactive {
+            pointer-events: auto;
+        }
+
+        #topBar {
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(180deg, rgba(26,26,46,0.95) 0%, rgba(61,30,109,0.8) 100%);
+            border-bottom: 2px solid #c9a84c;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .stat-box {
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #c9a84c;
+            font-family: 'Cinzel', serif;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f5f0e8;
+        }
+
+        #messageArea {
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 100;
+        }
+
+        .message {
+            background: rgba(26,26,46,0.9);
+            border: 2px solid #c41e3a;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-family: 'Cinzel', serif;
+            font-size: 16px;
+            color: #f5f0e8;
+            animation: fadeInOut 2s ease-in-out;
+            box-shadow: 0 4px 12px rgba(196,30,58,0.4);
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-20px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        #startScreen, #endScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(26,26,46,0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 32px;
+            color: #c41e3a;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 8px rgba(196,30,58,0.6);
+        }
+
+        h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 24px;
+            color: #c9a84c;
+            margin-bottom: 20px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #f5f0e8;
+            opacity: 0.8;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #c41e3a 0%, #8b0000 100%);
+            border: 2px solid #c9a84c;
+            border-radius: 8px;
+            padding: 16px 48px;
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            color: #f5f0e8;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 200px;
+            margin: 10px;
+            box-shadow: 0 4px 12px rgba(196,30,58,0.4);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(196,30,58,0.6);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .result-item {
+            background: rgba(61,30,109,0.5);
+            border: 1px solid #c9a84c;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 12px;
+            color: #c9a84c;
+            font-family: 'Cinzel', serif;
+        }
+
+        .result-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #f5f0e8;
+        }
+
+        .gothic-divider {
+            width: 200px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+            margin: 20px auto;
+        }
+
+        @media (max-width: 480px) {
+            h1 { font-size: 24px; }
+            h2 { font-size: 20px; }
+            .btn { padding: 14px 36px; font-size: 16px; min-width: 160px; }
+            #topBar { height: 70px; }
+            .stat-value { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="topBar" class="ui-overlay">
+        <div class="stat-box">
+            <div class="stat-label">DAY</div>
+            <div class="stat-value" id="dayDisplay">1</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">TIME</div>
+            <div class="stat-value" id="timeDisplay">08:00</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">MONEY</div>
+            <div class="stat-value" id="moneyDisplay">Rp 0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">CUSTOMERS</div>
+            <div class="stat-value" id="customersDisplay">0/20</div>
+        </div>
+    </div>
+
+    <div id="messageArea" class="ui-overlay"></div>
+
+    <div id="startScreen">
+        <h1>🖤 Gothic Rental 🖤</h1>
+        <h2>PS Lolita Tycoon</h2>
+        <p class="subtitle">Run your dark elegant PlayStation rental shop! Serve customers, manage consoles, and build your gothic empire.</p>
+        <div class="gothic-divider"></div>
+        <button class="btn" id="startBtn">START DAY 1</button>
+        <p class="subtitle" style="margin-top: 20px; font-size: 12px;">Tap customers to serve them • Rent consoles • Sell snacks</p>
+    </div>
+
+    <div id="endScreen" class="hidden">
+        <h1>Day Complete!</h1>
+        <div class="gothic-divider"></div>
+        <div class="results-grid">
+            <div class="result-item">
+                <div class="result-label">Customers Served</div>
+                <div class="result-value" id="endCustomers">0</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Money Earned</div>
+                <div class="result-value" id="endMoney">Rp 0</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Tips Received</div>
+                <div class="result-value" id="endTips">0</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Dark Tokens</div>
+                <div class="result-value" id="endTokens">0</div>
+            </div>
+        </div>
+        <div class="gothic-divider"></div>
+        <button class="btn" id="nextDayBtn">NEXT DAY</button>
+    </div>
+
+    <script>
+        // Game Constants
+        const COLORS = {
+            bg: '#1a1a2e',
+            primary: '#3d1e6d',
+            accent: '#c41e3a',
+            gold: '#c9a84c',
+            ivory: '#f5f0e8',
+            station: '#16213e',
+            stationActive: '#2d4a6e',
+            customer: ['#e8a598', '#f5d0a9', '#d4a5a5'],
+            hair: ['#1a1a2e', '#3d2317', '#4a3728']
+        };
+
+        const GAME_CONFIG = {
+            dayDuration: 180, // seconds (3 minutes per run)
+            startTime: 8, // 8:00 AM
+            endTime: 20, // 8:00 PM
+            baseRentalPrice: 5000,
+            snackPrice: 3000,
+            maxStations: 4,
+            customersPerDay: 20
+        };
+
+        // Game State
+        let gameState = {
+            isRunning: false,
+            day: 1,
+            time: GAME_CONFIG.startTime,
+            timeElapsed: 0,
+            money: 0,
+            totalEarned: 0,
+            customersServed: 0,
+            tipsReceived: 0,
+            stations: [],
+            customers: [],
+            metaTokens: parseInt(localStorage.getItem('darkTokens')) || 0
+        };
+
+        // Canvas Setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Station Class
+        class Station {
+            constructor(x, y, width, height, id) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.id = id;
+                this.active = false;
+                this.customer = null;
+                this.timer = 0;
+                this.maxTime = 30; // seconds per rental
+            }
+
+            draw(ctx) {
+                // Station base
+                ctx.fillStyle = this.active ? COLORS.stationActive : COLORS.station;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Border
+                ctx.strokeStyle = COLORS.gold;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+                // TV Screen
+                const screenW = this.width * 0.6;
+                const screenH = this.height * 0.5;
+                const screenX = this.x + (this.width - screenW) / 2;
+                const screenY = this.y + this.height * 0.1;
+
+                if (this.active) {
+                    // Glowing screen
+                    const gradient = ctx.createRadialGradient(
+                        screenX + screenW/2, screenY + screenH/2, 0,
+                        screenX + screenW/2, screenY + screenH/2, screenW/2
+                    );
+                    gradient.addColorStop(0, '#4a9eff');
+                    gradient.addColorStop(1, '#1a3a6e');
+                    ctx.fillStyle = gradient;
+                } else {
+                    ctx.fillStyle = '#0a0a1a';
+                }
+                ctx.fillRect(screenX, screenY, screenW, screenH);
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(screenX, screenY, screenW, screenH);
+
+                // Console below TV
+                const consoleW = this.width * 0.5;
+                const consoleH = this.height * 0.15;
+                const consoleX = this.x + (this.width - consoleW) / 2;
+                const consoleY = this.y + this.height * 0.65;
+
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(consoleX, consoleY, consoleW, consoleH);
+                ctx.strokeStyle = COLORS.gold;
+                ctx.lineWidth = 1;
+                ctx.strokeRect(consoleX, consoleY, consoleW, consoleH);
+
+                // Timer bar
+                if (this.active && this.customer) {
+                    const barWidth = this.width * 0.8;
+                    const barHeight = 6;
+                    const barX = this.x + (this.width - barWidth) / 2;
+                    const barY = this.y + this.height - 15;
+                    
+                    ctx.fillStyle = '#333';
+                    ctx.fillRect(barX, barY, barWidth, barHeight);
+                    
+                    const progress = this.timer / this.maxTime;
+                    ctx.fillStyle = progress > 0.3 ? '#4caf50' : '#c41e3a';
+                    ctx.fillRect(barX, barY, barWidth * progress, barHeight);
+                }
+
+                // Label
+                ctx.fillStyle = COLORS.ivory;
+                ctx.font = '12px Nunito';
+                ctx.textAlign = 'center';
+                ctx.fillText(`PS${this.id + 1}`, this.x + this.width/2, this.y + this.height - 25);
+            }
+
+            contains(x, y) {
+                return x >= this.x && x <= this.x + this.width &&
+                       y >= this.y && y <= this.y + this.height;
+            }
+        }
+
+        // Customer Class
+        class Customer {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.targetX = x;
+                this.targetY = y;
+                this.type = Math.floor(Math.random() * 3);
+                this.hairColor = COLORS.hair[this.type];
+                this.skinColor = COLORS.customer[this.type];
+                this.waiting = true;
+                this.served = false;
+                this.patience = 100;
+                this.wantSnack = Math.random() > 0.5;
+            }
+
+            draw(ctx) {
+                if (this.served) return;
+
+                const scale = 0.8;
+                const cx = this.x;
+                const cy = this.y;
+
+                // Body (chibi style)
+                ctx.fillStyle = '#3d1e6d';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + 25 * scale, 15 * scale, 20 * scale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Head
+                ctx.fillStyle = this.skinColor;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 18 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Hair
+                ctx.fillStyle = this.hairColor;
+                ctx.beginPath();
+                ctx.arc(cx, cy - 5 * scale, 20 * scale, Math.PI, Math.PI * 2.3);
+                ctx.fill();
+
+                // Eyes
+                ctx.fillStyle = '#c41e3a';
+                ctx.beginPath();
+                ctx.ellipse(cx - 6 * scale, cy + 2 * scale, 4 * scale, 5 * scale, 0, 0, Math.PI * 2);
+                ctx.ellipse(cx + 6 * scale, cy + 2 * scale, 4 * scale, 5 * scale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Glasses
+                ctx.strokeStyle = '#c41e3a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.rect(cx - 10 * scale, cy, 8 * scale, 6 * scale);
+                ctx.rect(cx + 2 * scale, cy, 8 * scale, 6 * scale);
+                ctx.moveTo(cx - 2 * scale, cy + 3 * scale);
+                ctx.lineTo(cx + 2 * scale, cy + 3 * scale);
+                ctx.stroke();
+
+                // Patience indicator
+                if (!this.waiting && this.patience < 50) {
+                    ctx.fillStyle = this.patience < 25 ? '#c41e3a' : '#c9a84c';
+                    ctx.font = '16px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('!', cx, cy - 30 * scale);
+                }
+
+                // Snack bubble
+                if (this.wantSnack && this.waiting) {
+                    ctx.fillStyle = COLORS.ivory;
+                    ctx.beginPath();
+                    ctx.arc(cx + 25 * scale, cy - 25 * scale, 10 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#c41e3a';
+                    ctx.font = '12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🍪', cx + 25 * scale, cy - 21 * scale);
+                }
+            }
+
+            contains(x, y) {
+                return Math.sqrt((x - this.x) ** 2 + (y - this.y) ** 2) < 30;
+            }
+        }
+
+        // Initialize Stations
+        function initStations() {
+            const numStations = Math.min(GAME_CONFIG.maxStations, 2 + Math.floor(gameState.metaTokens / 5));
+            const stationWidth = Math.min(140, (canvas.width - 40) / numStations - 10);
+            const stationHeight = 180;
+            const startY = canvas.height * 0.4;
+
+            gameState.stations = [];
+            for (let i = 0; i < numStations; i++) {
+                const x = 20 + i * (stationWidth + 10);
+                gameState.stations.push(new Station(x, startY, stationWidth, stationHeight, i));
+            }
+        }
+
+        // Spawn Customer
+        function spawnCustomer() {
+            if (gameState.customers.length >= 3 || 
+                gameState.customersServed >= GAME_CONFIG.customersPerDay) return;
+
+            const x = canvas.width / 2 + (Math.random() - 0.5) * 200;
+            const y = canvas.height * 0.2;
+            gameState.customers.push(new Customer(x, y));
+        }
+
+        // Show Message
+        function showMessage(text) {
+            const area = document.getElementById('messageArea');
+            area.innerHTML = `<div class="message">${text}</div>`;
+            setTimeout(() => {
+                area.innerHTML = '';
+            }, 2000);
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('dayDisplay').textContent = gameState.day;
+            
+            const hours = Math.floor(gameState.time);
+            const minutes = Math.floor((gameState.time - hours) * 60);
+            document.getElementById('timeDisplay').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            
+            document.getElementById('moneyDisplay').textContent = `Rp ${gameState.money.toLocaleString()}`;
+            document.getElementById('customersDisplay').textContent = 
+                `${gameState.customersServed}/${GAME_CONFIG.customersPerDay}`;
+        }
+
+        // Draw Background
+        function drawBackground() {
+            // Gradient background
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#0d0d1a');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Decorative patterns
+            ctx.strokeStyle = 'rgba(196, 30, 58, 0.1)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < canvas.width; i += 60) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+
+            // Floor
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+            
+            // Floor tiles
+            ctx.strokeStyle = 'rgba(196, 30, 58, 0.2)';
+            ctx.lineWidth = 1;
+            const tileSize = 60;
+            for (let x = 0; x < canvas.width; x += tileSize) {
+                for (let y = canvas.height * 0.7; y < canvas.height; y += tileSize) {
+                    ctx.strokeRect(x, y, tileSize, tileSize);
+                }
+            }
+        }
+
+        // Main Game Loop
+        let lastTime = 0;
+        let customerSpawnTimer = 0;
+
+        function gameLoop(timestamp) {
+            if (!gameState.isRunning) return;
+
+            const deltaTime = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background
+            drawBackground();
+
+            // Update time
+            gameState.timeElapsed += deltaTime;
+            gameState.time = GAME_CONFIG.startTime + (gameState.timeElapsed / GAME_CONFIG.dayDuration) * (GAME_CONFIG.endTime - GAME_CONFIG.startTime);
+            
+            if (gameState.time >= GAME_CONFIG.endTime || gameState.customersServed >= GAME_CONFIG.customersPerDay) {
+                endDay();
+                return;
+            }
+
+            // Spawn customers
+            customerSpawnTimer += deltaTime;
+            if (customerSpawnTimer > 3 && gameState.customers.length < 3) {
+                spawnCustomer();
+                customerSpawnTimer = 0;
+            }
+
+            // Update stations
+            gameState.stations.forEach(station => {
+                if (station.active && station.customer) {
+                    station.timer -= deltaTime;
+                    if (station.timer <= 0) {
+                        // Rental complete
+                        const earnings = GAME_CONFIG.baseRentalPrice + (station.customer.wantSnack ? GAME_CONFIG.snackPrice : 0);
+                        const tip = Math.random() > 0.7 ? Math.floor(earnings * 0.2) : 0;
+                        
+                        gameState.money += earnings + tip;
+                        gameState.totalEarned += earnings + tip;
+                        gameState.tipsReceived += tip;
+                        gameState.customersServed++;
+                        
+                        showMessage(`+Rp ${(earnings + tip).toLocaleString()}${tip > 0 ? ' (+tip!)' : ''}`);
+                        
+                        station.active = false;
+                        station.customer = null;
+                        
+                        // Haptic feedback
+                        if (navigator.vibrate) navigator.vibrate(50);
+                    }
+                }
+            });
+
+            // Update customers
+            gameState.customers.forEach(customer => {
+                if (!customer.waiting && !customer.served) {
+                    customer.patience -= deltaTime * 2;
+                    if (customer.patience <= 0) {
+                        customer.served = true;
+                        showMessage('Customer left...');
+                    }
+                }
+            });
+            gameState.customers = gameState.customers.filter(c => !c.served);
+
+            // Draw stations
+            gameState.stations.forEach(station => station.draw(ctx));
+
+            // Draw customers
+            gameState.customers.forEach(customer => customer.draw(ctx));
+
+            // Draw counter lady (Gothic Lolita)
+            drawCounterGirl();
+
+            // Update UI
+            updateUI();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Draw Gothic Lolita Counter Girl
+        function drawCounterGirl() {
+            const x = canvas.width - 100;
+            const y = canvas.height * 0.5;
+            const scale = 0.7;
+
+            // Dress (black)
+            ctx.fillStyle = '#1a1a2e';
+            ctx.beginPath();
+            ctx.moveTo(x, y + 20 * scale);
+            ctx.lineTo(x - 30 * scale, y + 80 * scale);
+            ctx.lineTo(x + 30 * scale, y + 80 * scale);
+            ctx.closePath();
+            ctx.fill();
+
+            // Corset
+            ctx.fillStyle = '#0d0d1a';
+            ctx.fillRect(x - 15 * scale, y + 20 * scale, 30 * scale, 30 * scale);
+
+            // Gold buttons
+            ctx.fillStyle = COLORS.gold;
+            for (let i = 0; i < 4; i++) {
+                ctx.beginPath();
+                ctx.arc(x, y + 25 * scale + i * 8 * scale, 2 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Head
+            ctx.fillStyle = '#f5d0a9';
+            ctx.beginPath();
+            ctx.arc(x, y, 25 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hair (twin tails)
+            ctx.fillStyle = '#1a1a2e';
+            // Left tail
+            ctx.beginPath();
+            ctx.ellipse(x - 30 * scale, y + 10 * scale, 10 * scale, 40 * scale, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            // Right tail
+            ctx.beginPath();
+            ctx.ellipse(x + 30 * scale, y + 10 * scale, 10 * scale, 40 * scale, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            // Top hair
+            ctx.beginPath();
+            ctx.arc(x, y - 10 * scale, 28 * scale, Math.PI, Math.PI * 2.2);
+            ctx.fill();
+
+            // Red eyes
+            ctx.fillStyle = '#c41e3a';
+            ctx.beginPath();
+            ctx.ellipse(x - 8 * scale, y + 2 * scale, 5 * scale, 7 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(x + 8 * scale, y + 2 * scale, 5 * scale, 7 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glasses
+            ctx.strokeStyle = '#c41e3a';
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.rect(x - 15 * scale, y, 12 * scale, 8 * scale);
+            ctx.rect(x + 3 * scale, y, 12 * scale, 8 * scale);
+            ctx.moveTo(x - 3 * scale, y + 4 * scale);
+            ctx.lineTo(x + 3 * scale, y + 4 * scale);
+            ctx.stroke();
+
+            // Ribbon bow
+            ctx.fillStyle = '#c41e3a';
+            ctx.beginPath();
+            ctx.moveTo(x - 20 * scale, y + 25 * scale);
+            ctx.lineTo(x - 10 * scale, y + 20 * scale);
+            ctx.lineTo(x, y + 25 * scale);
+            ctx.lineTo(x + 10 * scale, y + 20 * scale);
+            ctx.lineTo(x + 20 * scale, y + 25 * scale);
+            ctx.lineTo(x, y + 35 * scale);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Handle Click/Tap
+        function handleInput(x, y) {
+            if (!gameState.isRunning) return;
+
+            // Check stations first
+            for (let station of gameState.stations) {
+                if (station.contains(x, y)) {
+                    if (!station.active) {
+                        // Find waiting customer
+                        const customer = gameState.customers.find(c => c.waiting && !c.served);
+                        if (customer) {
+                            station.active = true;
+                            station.customer = customer;
+                            station.timer = station.maxTime;
+                            customer.waiting = false;
+                            showMessage('Rental started!');
+                            
+                            // Haptic feedback
+                            if (navigator.vibrate) navigator.vibrate(30);
+                        } else {
+                            showMessage('No customers waiting!');
+                        }
+                    }
+                    return;
+                }
+            }
+
+            // Check customers
+            for (let customer of gameState.customers) {
+                if (customer.contains(x, y) && customer.waiting) {
+                    // Find empty station
+                    const emptyStation = gameState.stations.find(s => !s.active);
+                    if (emptyStation) {
+                        emptyStation.active = true;
+                        emptyStation.customer = customer;
+                        emptyStation.timer = emptyStation.maxTime;
+                        customer.waiting = false;
+                        showMessage('Rental started!');
+                        
+                        // Haptic feedback
+                        if (navigator.vibrate) navigator.vibrate(30);
+                    } else {
+                        showMessage('No available stations!');
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Event Listeners
+        canvas.addEventListener('click', (e) => {
+            handleInput(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            handleInput(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        // Start Game
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            
+            gameState.isRunning = true;
+            gameState.timeElapsed = 0;
+            gameState.time = GAME_CONFIG.startTime;
+            gameState.money = 0;
+            gameState.totalEarned = 0;
+            gameState.customersServed = 0;
+            gameState.tipsReceived = 0;
+            gameState.customers = [];
+            
+            initStations();
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // End Day
+        function endDay() {
+            gameState.isRunning = false;
+            
+            const tokensEarned = Math.floor(gameState.totalEarned / 10000);
+            gameState.metaTokens += tokensEarned;
+            localStorage.setItem('darkTokens', gameState.metaTokens);
+            
+            document.getElementById('endCustomers').textContent = gameState.customersServed;
+            document.getElementById('endMoney').textContent = `Rp ${gameState.totalEarned.toLocaleString()}`;
+            document.getElementById('endTips').textContent = gameState.tipsReceived;
+            document.getElementById('endTokens').textContent = tokensEarned;
+            
+            document.getElementById('endScreen').classList.remove('hidden');
+        }
+
+        // Next Day
+        function nextDay() {
+            gameState.day++;
+            startGame();
+        }
+
+        // Button Listeners
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('nextDayBtn').addEventListener('click', nextDay);
+
+        // Initial render
+        resizeCanvas();
+        drawBackground();
+        drawCounterGirl();
+    </script>
+</body>
+</html>
